@@ -1,0 +1,11 @@
+{
+  "tickers": [
+    "AAPL",
+    "NVDA",
+    "TSLA"
+  ],
+  "alert_days": [
+    1,
+    7
+  ]
+}

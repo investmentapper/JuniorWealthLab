@@ -1,0 +1,35 @@
+name: Security check
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check libraries for known security holes
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt
+      - name: Make sure no secret keys were uploaded by mistake
+        run: |
+          if git ls-files | grep -E '(^|/)(secrets\.toml|\.env)$'; then
+            echo "A secrets file is in the repo. Delete it and change those keys right away."
+            exit 1
+          fi
+          if git grep -nE '(service_role|sb_secret_)[A-Za-z0-9_.-]{20,}|discord(app)?\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]{20,}' -- . ':!*.md' ':!*.example'; then
+            echo "Something that looks like a secret key or webhook is in the code. Remove it and change that key."
+            exit 1
+          fi
+          echo "No secrets found."

@@ -38,9 +38,121 @@ from storage import (
 st.set_page_config(page_title="Dashboard", layout="wide")
 
 DISCLAIMER = "Historical data and statistics only. Not investment advice."
-LINE_COLOR = "#111111"
-UP_COLOR = "#0a7d32"
-DOWN_COLOR = "#c62828"
+# Theme colors (teal, coral, mint, grey)
+TEAL = "#316879"
+CORAL = "#F47A60"
+MINT = "#7FE7DC"
+GREY = "#CED7D8"
+LINE_COLOR = TEAL
+UP_COLOR = TEAL
+DOWN_COLOR = CORAL
+
+try:  # visitors see a generic message if something crashes; details go to the server logs
+    st.set_option("client.showErrorDetails", "none")
+except Exception:
+    pass
+
+APP_CSS = """
+<style>
+/* Page background: soft teal glow at the top */
+.stApp { background: linear-gradient(180deg, #E3F6F3 0px, #F3FAF9 320px, #F3FAF9 100%); }
+header[data-testid="stHeader"] { background: transparent; }
+.block-container { padding-top: 1.6rem; max-width: 1280px; }
+
+/* Headings */
+h1 { color: #1F3D46; letter-spacing: -0.3px; }
+h2, h3 { color: #1F3D46; }
+h3 { display: inline-block; padding-bottom: 4px; border-bottom: 3px solid transparent;
+     border-image: linear-gradient(90deg, #F47A60, #7FE7DC) 1; }
+
+/* Top menu bar: white bar with a teal -> mint -> coral border */
+.st-key-topbar {
+  background: linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+              linear-gradient(90deg, #316879, #7FE7DC 50%, #F47A60) border-box;
+  border: 3px solid transparent; border-radius: 18px; padding: 10px 16px;
+  box-shadow: 0 6px 22px rgba(49, 104, 121, 0.14); margin-bottom: 10px;
+}
+
+/* Pill-style buttons for the menu and the chart ranges */
+.st-key-nav [role="radiogroup"], .st-key-chart_view [role="radiogroup"] { gap: 8px; flex-wrap: wrap; }
+.st-key-nav [data-testid="stRadioOption"], .st-key-chart_view [data-testid="stRadioOption"],
+.st-key-nav label[data-baseweb="radio"], .st-key-chart_view label[data-baseweb="radio"] {
+  margin: 0; padding: 6px 16px; border-radius: 999px; border: 2px solid #CED7D8; background: #FFFFFF;
+  cursor: pointer; transition: all .15s ease;
+}
+/* hide the little radio circles */
+.st-key-nav [data-testid="stRadioOption"] > div > div:first-child,
+.st-key-chart_view [data-testid="stRadioOption"] > div > div:first-child,
+.st-key-nav label[data-baseweb="radio"] > div:first-child,
+.st-key-chart_view label[data-baseweb="radio"] > div:first-child { display: none; }
+.st-key-nav [data-testid="stRadioOption"]:hover, .st-key-chart_view [data-testid="stRadioOption"]:hover {
+  border-color: #7FE7DC; background: rgba(127, 231, 220, 0.15);
+}
+.st-key-nav [data-testid="stRadioOption"][data-selected="true"],
+.st-key-chart_view [data-testid="stRadioOption"][data-selected="true"],
+.st-key-nav label[data-baseweb="radio"]:has(input:checked),
+.st-key-chart_view label[data-baseweb="radio"]:has(input:checked) {
+  background: linear-gradient(135deg, #316879, #3E8FA6); border-color: #316879;
+  box-shadow: 0 4px 12px rgba(49, 104, 121, 0.30);
+}
+.st-key-nav [data-selected="true"] p, .st-key-chart_view [data-selected="true"] p,
+.st-key-nav label:has(input:checked) p, .st-key-chart_view label:has(input:checked) p {
+  color: #FFFFFF !important; font-weight: 700;
+}
+
+/* Cards with colorful gradient borders */
+[class*="st-key-card_"] {
+  border: 3px solid transparent; border-radius: 18px; padding: 18px 22px 14px;
+  box-shadow: 0 8px 24px rgba(49, 104, 121, 0.12);
+  background: linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+              linear-gradient(135deg, #316879, #7FE7DC 55%, #F47A60) border-box;
+}
+.st-key-card_forecast, .st-key-card_earnings_hist {
+  background: linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+              linear-gradient(135deg, #F47A60, #FFB29E 40%, #7FE7DC) border-box;
+}
+.st-key-card_news {
+  background: linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+              linear-gradient(135deg, #7FE7DC, #316879) border-box;
+}
+
+/* Number tiles */
+[data-testid="stMetric"] {
+  background: linear-gradient(135deg, rgba(127, 231, 220, 0.20), rgba(255, 255, 255, 0.95));
+  border: 2px solid rgba(127, 231, 220, 0.85); border-left: 7px solid #316879;
+  border-radius: 14px; padding: 12px 16px;
+}
+[data-testid="stColumn"]:nth-child(2) [data-testid="stMetric"] { border-left-color: #7FE7DC; }
+[data-testid="stColumn"]:nth-child(3) [data-testid="stMetric"] {
+  border-left-color: #F47A60; border-color: rgba(244, 122, 96, 0.55);
+  background: linear-gradient(135deg, rgba(244, 122, 96, 0.12), rgba(255, 255, 255, 0.95));
+}
+[data-testid="stColumn"]:nth-child(4) [data-testid="stMetric"] { border-left-color: #8FA3A6; border-color: #CED7D8; }
+
+/* Forms, expanders, tables, tabs, messages */
+[data-testid="stForm"] {
+  border: 2.5px solid #7FE7DC !important; border-radius: 16px; background: #FFFFFF;
+  box-shadow: 0 6px 18px rgba(49, 104, 121, 0.10);
+}
+[data-testid="stExpander"] details { border: 2px solid #7FE7DC; border-radius: 14px; background: #FFFFFF; }
+[data-testid="stDataFrame"] { border: 2px solid #7FE7DC; border-radius: 12px; overflow: hidden; }
+[data-baseweb="tab-list"] { border-bottom: 3px solid #7FE7DC; }
+[data-testid="stAlert"] { border-left: 6px solid #316879; border-radius: 12px; }
+
+/* Buttons */
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"] {
+  background: linear-gradient(135deg, #316879, #3E8FA6); border: none;
+  box-shadow: 0 4px 12px rgba(49, 104, 121, 0.28);
+}
+[data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-secondaryFormSubmit"] {
+  border: 2px solid #316879; color: #316879; background: #FFFFFF;
+}
+
+/* Headlines */
+.news-today { background: #F47A60; color: #FFFFFF; font-size: 11px; font-weight: 700;
+              border-radius: 6px; padding: 1px 7px; margin-right: 6px; }
+</style>
+"""
 
 # view -> (kind, period or months, interval)
 CHART_VIEWS = {
@@ -157,6 +269,14 @@ def pct(value, digits: int = 0, sign: bool = False) -> str:
     return f"{value:+.{digits}f}%" if sign else f"{value:.{digits}f}%"
 
 
+def note_metric(container, label: str, value: str, note: str) -> None:
+    """A number tile with a grey note underneath (no up/down arrow)."""
+    try:
+        container.metric(label, value, note, delta_color="off", delta_arrow="off")
+    except TypeError:  # older Streamlit without delta_arrow
+        container.metric(label, value, note, delta_color="off")
+
+
 def get_webhook_url() -> str:
     try:
         value = st.secrets["DISCORD_WEBHOOK_URL"]
@@ -210,19 +330,35 @@ def price_chart(symbol: str, prices: pd.DataFrame) -> None:
             first, last = quote["previous_close"], quote["price"]
     change = (last / first - 1) * 100 if first else 0.0
     color = UP_COLOR if change >= 0 else DOWN_COLOR
-    st.markdown(f"**{view} change:** <span style='color:{color}'>{change:+.2f}%</span>", unsafe_allow_html=True)
+    st.markdown(f"**{view} change:** <span style='color:{color};font-weight:700'>{change:+.2f}%</span>",
+                unsafe_allow_html=True)
 
-    fig = go.Figure(go.Scatter(x=data.index, y=data["Close"], mode="lines", line=dict(color=LINE_COLOR, width=1.6),
-                               hovertemplate="%{x}<br>$%{y:,.2f}<extra></extra>"))
+    low, high = float(data["Close"].min()), float(data["Close"].max())
     if view == "1D":
-        fig.add_hline(y=first, line=dict(color="#999999", dash="dot", width=1))
+        low, high = min(low, first), max(high, first)
+    span = (high - low) or high * 0.01
+    floor = low - span * 0.08
+    fig = go.Figure()
+    # Invisible baseline so the mint shading only fills down to just below the lowest price.
+    fig.add_trace(go.Scatter(x=data.index, y=[floor] * len(data), mode="lines", line=dict(width=0),
+                             hoverinfo="skip", showlegend=False))
+    fig.add_trace(go.Scatter(x=data.index, y=data["Close"], mode="lines", fill="tonexty",
+                             fillcolor="rgba(127, 231, 220, 0.28)", line=dict(color=LINE_COLOR, width=2.4),
+                             hovertemplate="%{x}<br>$%{y:,.2f}<extra></extra>"))
+    fig.add_trace(go.Scatter(x=[data.index[-1]], y=[float(data["Close"].iloc[-1])], mode="markers",
+                             marker=dict(color=CORAL, size=10, line=dict(color="white", width=2)),
+                             hoverinfo="skip", showlegend=False))
+    fig.update_yaxes(range=[floor, high + span * 0.06])
+    if view == "1D":
+        fig.add_hline(y=first, line=dict(color="#8FA3A6", dash="dot", width=1))
     breaks = [dict(bounds=["sat", "mon"])]
     if intraday:
         breaks.append(dict(bounds=[16, 9.5], pattern="hour"))
     fig.update_xaxes(rangebreaks=breaks, showgrid=False)
-    fig.update_yaxes(gridcolor="#eeeeee", tickprefix="$")
+    fig.update_yaxes(gridcolor="#E3ECEC", tickprefix="$")
     fig.update_layout(template="plotly_white", height=380, margin=dict(l=10, r=10, t=10, b=10),
-                      paper_bgcolor="white", plot_bgcolor="white", showlegend=False)
+                      paper_bgcolor="white", plot_bgcolor="white", showlegend=False,
+                      hoverlabel=dict(bgcolor=TEAL, font_color="white"))
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
@@ -232,8 +368,8 @@ def forecast_section(symbol: str, result: dict) -> None:
 
     c1, c2, c3, c4 = st.columns(4)
     if next_ts is not None:
-        c1.metric("Next earnings", next_ts.strftime("%b %d, %Y"),
-                  f"{when_text(next_ts)}, {timing_label(next_ts).lower()}", delta_color="off")
+        note_metric(c1, "Next earnings", next_ts.strftime("%b %d, %Y"),
+                    f"{when_text(next_ts)}, {timing_label(next_ts).lower()}")
     else:
         c1.metric("Next earnings", "Not announced")
 
@@ -260,8 +396,11 @@ def forecast_section(symbol: str, result: dict) -> None:
 
 
 def style_result(value):
-    colors = {"Beat": UP_COLOR, "Up": UP_COLOR, "Miss": DOWN_COLOR, "Down": DOWN_COLOR}
-    return f"color: {colors[value]}; font-weight: 600" if value in colors else ""
+    if value in ("Beat", "Up"):
+        return f"color: {TEAL}; background-color: rgba(127, 231, 220, 0.30); font-weight: 700"
+    if value in ("Miss", "Down"):
+        return "color: #C9533A; background-color: rgba(244, 122, 96, 0.20); font-weight: 700"
+    return ""
 
 
 def earnings_section(symbol: str, moves: pd.DataFrame) -> None:
@@ -275,12 +414,12 @@ def earnings_section(symbol: str, moves: pd.DataFrame) -> None:
     summary = earnings_summary(recent)
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Beat rate", pct(summary["beat_rate"]), f"{summary['reports']} reports", delta_color="off")
+    note_metric(c1, "Beat rate", pct(summary["beat_rate"]), f"{summary['reports']} reports")
     c2.metric("Average 2-day move", f"±{summary['avg_abs_move']:.1f}%" if pd.notna(summary["avg_abs_move"]) else "n/a")
-    c3.metric("Up 2 days after a beat", pct(summary["up_after_beat"]),
-              f"avg {pct(summary['avg_move_after_beat'], 1, sign=True)}", delta_color="off")
-    c4.metric("Up 2 days after a miss", pct(summary["up_after_miss"]),
-              f"avg {pct(summary['avg_move_after_miss'], 1, sign=True)}", delta_color="off")
+    note_metric(c3, "Up 2 days after a beat", pct(summary["up_after_beat"]),
+                f"avg move {pct(summary['avg_move_after_beat'], 1, sign=True)}")
+    note_metric(c4, "Up 2 days after a miss", pct(summary["up_after_miss"]),
+                f"avg move {pct(summary['avg_move_after_miss'], 1, sign=True)}")
 
     chart = recent.dropna(subset=["move_pct"]).tail(40)
     if not chart.empty:
@@ -290,7 +429,10 @@ def earnings_section(symbol: str, moves: pd.DataFrame) -> None:
             customdata=chart["result"], hovertemplate="%{x}<br>%{y:+.2f}%<br>%{customdata}<extra></extra>",
         ))
         fig.update_layout(template="plotly_white", height=260, margin=dict(l=10, r=10, t=10, b=10),
-                          yaxis_title="2-day move (%)", paper_bgcolor="white", plot_bgcolor="white")
+                          yaxis_title="2-day move (%)", paper_bgcolor="white", plot_bgcolor="white",
+                          bargap=0.35)
+        fig.update_traces(marker_line_width=0)
+        fig.update_yaxes(gridcolor="#E3ECEC", zerolinecolor=GREY)
         fig.update_xaxes(type="category", showgrid=False)
         st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
@@ -328,17 +470,26 @@ def news_section(symbol: str) -> None:
         recent = articles[:5]
     todays = sum(1 for a in recent if a["published"] is not None and a["published"].date() == today)
     st.caption(f"{todays} headline{'s' if todays != 1 else ''} today.")
-    for article in recent:
+
+    def show(article) -> None:
         link = safe_url(article["link"])
         if not link:
-            continue  # skip anything that isn't a normal web link
+            return  # skip anything that isn't a normal web link
         title = safe_markdown(article["title"])
         when = ""
+        is_today = article["published"] is not None and article["published"].date() == today
         if article["published"] is not None:
-            label = "Today" if article["published"].date() == today else article["published"].strftime("%b %d")
-            when = f"{label}, {article['published']:%I:%M %p}"
+            when = f"{article['published']:%I:%M %p}" if is_today else article["published"].strftime("%b %d, %I:%M %p")
         meta = safe_html(" · ".join(part for part in [article["publisher"], when] if part))
-        st.markdown(f"**[{title}](<{link}>)**  \n<small>{meta}</small>", unsafe_allow_html=True)
+        tag = "<span class='news-today'>Today</span>" if is_today else ""
+        st.markdown(f"**[{title}](<{link}>)**  \n<small>{tag}{meta}</small>", unsafe_allow_html=True)
+
+    for article in recent[:5]:
+        show(article)
+    if len(recent) > 5:
+        with st.expander(f"More headlines ({len(recent) - 5})"):
+            for article in recent[5:]:
+                show(article)
 
 
 # ---------- Watchlists ----------
@@ -472,13 +623,14 @@ def page_stock(profile: dict | None) -> None:
         st.warning(f"Could not load price data for {symbol} right now. Try again in a minute.")
         return
 
-    price_chart(symbol, prices)
-    st.divider()
-    forecast_section(symbol, result)
-    st.divider()
-    earnings_section(symbol, result["moves"])
-    st.divider()
-    news_section(symbol)
+    with st.container(key="card_chart"):
+        price_chart(symbol, prices)
+    with st.container(key="card_forecast"):
+        forecast_section(symbol, result)
+    with st.container(key="card_news"):
+        news_section(symbol)
+    with st.container(key="card_earnings_hist"):
+        earnings_section(symbol, result["moves"])
 
     with st.expander("How accurate is the per-stock move forecast for this stock?"):
         table, summary = backtest(result["moves"])
@@ -590,15 +742,14 @@ def page_model() -> None:
             c1.metric("Model accuracy", pct(m["model_accuracy"], 1))
             c2.metric("Always guessing the most common answer", pct(m["always_guess_majority_accuracy"], 1))
             auc = m.get("model_auc")
-            c3.metric("Ranking skill (AUC)", f"{auc:.3f}" if auc is not None else "n/a",
-                      f"baseline {m['baseline_auc']:.3f}" if m.get("baseline_auc") is not None else None,
-                      delta_color="off")
+            note_metric(c3, "Ranking skill (AUC)", f"{auc:.3f}" if auc is not None else "n/a",
+                        f"baseline {m['baseline_auc']:.3f}" if m.get("baseline_auc") is not None else "")
             st.caption("AUC of 0.5 means no better than a coin flip; 1.0 would be perfect. "
                        f"Actual rate in the test period: {m['actual_rate']:.1f}%.")
         importance = bundle.get("importance", {}).get(key)
         if importance:
             imp = pd.DataFrame(importance).iloc[::-1]
-            fig = go.Figure(go.Bar(x=imp["importance"], y=imp["feature"], orientation="h", marker_color=LINE_COLOR))
+            fig = go.Figure(go.Bar(x=imp["importance"], y=imp["feature"], orientation="h", marker_color=TEAL))
             fig.update_layout(template="plotly_white", height=300, margin=dict(l=10, r=10, t=30, b=10),
                               title="What the model relies on most", paper_bgcolor="white", plot_bgcolor="white")
             st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
@@ -793,12 +944,17 @@ if identity and profile is None and "profile_lookup_failed" not in st.session_st
     choose_username_screen(identity)
     st.stop()
 
-if profile:
-    st.sidebar.caption(f"Logged in as **{safe_markdown(profile['username'])}**")
-elif accounts_enabled():
-    st.sidebar.caption("Browsing as a guest. Log in on the Account page.")
+st.markdown(APP_CSS, unsafe_allow_html=True)
 
-page = st.sidebar.radio("Go to", PAGES)
+with st.container(key="topbar"):
+    menu, status = st.columns([5, 1.5], vertical_alignment="center")
+    with menu:
+        page = st.radio("Go to", PAGES, horizontal=True, label_visibility="collapsed", key="nav")
+    with status:
+        if profile:
+            st.caption(f"Logged in as **{safe_markdown(profile['username'])}**")
+        elif accounts_enabled():
+            st.caption("Guest · log in on the Account page")
 
 if page == "Stocks":
     page_stock(profile)

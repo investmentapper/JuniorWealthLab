@@ -1,9 +1,17 @@
 [theme]
 base = "light"
-primaryColor = "#000000"
-backgroundColor = "#FFFFFF"
+primaryColor = "#316879"
+backgroundColor = "#F3FAF9"
 secondaryBackgroundColor = "#FFFFFF"
-textColor = "#000000"
+textColor = "#1F2F33"
+linkColor = "#316879"
+borderColor = "#7FE7DC"
+showWidgetBorder = true
+baseRadius = "medium"
+greenColor = "#316879"
+redColor = "#F47A60"
+dataframeHeaderBackgroundColor = "#E3F6F3"
+chartCategoricalColors = ["#316879", "#F47A60", "#7FE7DC", "#8FA3A6"]
 
 [server]
 enableXsrfProtection = true

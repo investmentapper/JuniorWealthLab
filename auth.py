@@ -30,6 +30,8 @@ IDLE_TIMEOUT = 2 * 60 * 60          # email logins expire after 2 hours without 
 MAX_SESSION_AGE = 24 * 60 * 60      # ...and after 24 hours no matter what
 GOOGLE_MAX_AGE = 7 * 24 * 60 * 60   # Google logins must be renewed every 7 days
 
+DB_DOWN = "Could not reach the account database. Please try again in a moment."
+
 FRIENDLY_ERRORS = {
     "invalid_credentials": "Wrong email or password.",
     "email_not_confirmed": "Please verify your email first. Check your inbox (and spam folder).",
@@ -305,14 +307,17 @@ def _signup_form() -> None:
         st.error(wait)
         return
 
-    store = get_store()
     try:
+        store = get_store()
         from db import validate_username
         username = validate_username(username)
         if not store.username_available(username):
             raise AccountError("That username is taken. Please choose another.")
     except AccountError as error:
         st.error(str(error))
+        return
+    except Exception:
+        st.error(DB_DOWN)
         return
     if not _valid_email(email):
         st.error("Please enter a valid email address.")
@@ -324,7 +329,12 @@ def _signup_form() -> None:
     if password != confirm:
         st.error("The passwords don't match.")
         return
-    if store.get_profile_by_email(email):
+    try:
+        existing = store.get_profile_by_email(email)
+    except Exception:
+        st.error(DB_DOWN)
+        return
+    if existing:
         st.error(FRIENDLY_ERRORS["user_already_exists"])
         return
 
@@ -552,6 +562,8 @@ def account_settings(profile: dict) -> None:
                 st.success("Username saved.")
             except AccountError as error:
                 st.error(str(error))
+            except Exception:
+                st.error(DB_DOWN)
 
     st.subheader("Discord alerts")
     st.write("Paste a Discord webhook URL to get earnings alerts for all of your watchlists.")
@@ -571,6 +583,8 @@ def account_settings(profile: dict) -> None:
                 st.success("Saved." if webhook.strip() else "Discord alerts turned off.")
             except AccountError as error:
                 st.error(str(error))
+            except Exception:
+                st.error(DB_DOWN)
 
     st.divider()
     if st.button("Log out"):

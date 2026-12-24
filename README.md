@@ -50,3 +50,14 @@ Alerts use the stocks in `watchlist.json`. Logged-in users can also add their ow
 | `supabase/schema.sql` | Creates the database tables and security rules (run in Supabase) |
 | `security.py` | Rate limits, password rules, safe text/links, security log |
 | `secrets.toml.example` | Template for the keys Streamlit needs |
+
+## Education
+
+The **Education** tab has 60 beginner lessons in 10 units (money basics → stocks → reading a company →
+earnings → catalysts → the economy → market behavior → funds → options basics → psychology & safety).
+Each lesson has pages with diagrams, a hands-on activity and a quiz drawn from a large question bank.
+Finishing all 60 unlocks a 40-question final exam (85% to pass).
+
+- Lessons: `edu_unit01.py` … `edu_unit10.py`, exam questions: `edu_exam.py`
+- Page and quiz logic: `education.py`, building blocks: `lesson_types.py`
+- Logged-in users' history is saved in the `lesson_attempts` table (see `supabase/schema.sql`).

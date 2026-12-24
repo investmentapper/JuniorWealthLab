@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+from urllib.parse import quote
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -26,6 +28,7 @@ from auth import (
     account_settings, accounts_enabled, blocked, choose_username_screen, current_identity, current_profile,
     get_store, login_screen, record,
 )
+from education import current_lesson_path, page_education
 from security import safe_html, safe_markdown, safe_url
 from db import AccountError
 from sp500 import load_sp500
@@ -75,11 +78,13 @@ h3 { display: inline-block; padding-bottom: 4px; border-bottom: 3px solid transp
 
 /* Pill-style buttons for the menu and the chart ranges */
 .st-key-nav [role="radiogroup"], .st-key-chart_view [role="radiogroup"] { gap: 8px; flex-wrap: wrap; }
+.st-key-nav [role="radiogroup"] { gap: 6px; }
 .st-key-nav [data-testid="stRadioOption"], .st-key-chart_view [data-testid="stRadioOption"],
 .st-key-nav label[data-baseweb="radio"], .st-key-chart_view label[data-baseweb="radio"] {
   margin: 0; padding: 6px 16px; border-radius: 999px; border: 2px solid #CED7D8; background: #FFFFFF;
   cursor: pointer; transition: all .15s ease;
 }
+.st-key-nav [data-testid="stRadioOption"], .st-key-nav label[data-baseweb="radio"] { padding: 6px 12px; }
 /* hide the little radio circles */
 .st-key-nav [data-testid="stRadioOption"] > div > div:first-child,
 .st-key-chart_view [data-testid="stRadioOption"] > div > div:first-child,
@@ -275,6 +280,27 @@ def note_metric(container, label: str, value: str, note: str) -> None:
         container.metric(label, value, note, delta_color="off", delta_arrow="off")
     except TypeError:  # older Streamlit without delta_arrow
         container.metric(label, value, note, delta_color="off")
+
+
+def count_visit(page_path: str, title: str) -> None:
+    """Visitor counter (GoatCounter). Adds an invisible 1-pixel image that tells GoatCounter
+    a page was viewed. Turned on by adding [analytics] goatcounter_code to the app's secrets.
+    Only counts when the visitor moves to a different page, not on every button click."""
+    try:
+        code = str(st.secrets["analytics"]["goatcounter_code"]).strip().lower()
+    except Exception:
+        return
+    if not re.match(r"^[a-z0-9-]{2,50}$", code):
+        return
+    if st.session_state.get("last_counted_page") == page_path:
+        return
+    st.session_state["last_counted_page"] = page_path
+    url = f"https://{code}.goatcounter.com/count?p={quote(page_path)}&t={quote(title)}"
+    st.markdown(
+        f'<img src="{url}" width="1" height="1" alt="" '
+        'style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">',
+        unsafe_allow_html=True,
+    )
 
 
 def get_webhook_url() -> str:
@@ -934,7 +960,7 @@ def page_account(identity: dict | None, profile: dict | None) -> None:
 
 # ---------- Layout ----------
 
-PAGES = ["Stocks", "Upcoming catalysts", "Prediction model", "Economic data", "Watchlists & alerts", "Account"]
+PAGES = ["Stocks", "Upcoming catalysts", "Prediction model", "Economic data", "Watchlists & alerts", "Education", "Account"]
 
 identity = current_identity() if accounts_enabled() else None
 profile = current_profile() if identity else None
@@ -947,7 +973,7 @@ if identity and profile is None and "profile_lookup_failed" not in st.session_st
 st.markdown(APP_CSS, unsafe_allow_html=True)
 
 with st.container(key="topbar"):
-    menu, status = st.columns([5, 1.5], vertical_alignment="center")
+    menu, status = st.columns([6, 1.2], vertical_alignment="center")
     with menu:
         page = st.radio("Go to", PAGES, horizontal=True, label_visibility="collapsed", key="nav")
     with status:
@@ -956,6 +982,10 @@ with st.container(key="topbar"):
         elif accounts_enabled():
             st.caption("Guest · log in on the Account page")
 
+PAGE_PATHS = {
+    "Stocks": "/stocks", "Upcoming catalysts": "/upcoming", "Prediction model": "/model",
+    "Economic data": "/economy", "Watchlists & alerts": "/watchlists", "Education": "/education", "Account": "/account",
+}
 if page == "Stocks":
     page_stock(profile)
 elif page == "Upcoming catalysts":
@@ -966,5 +996,15 @@ elif page == "Economic data":
     page_economy()
 elif page == "Watchlists & alerts":
     page_watchlists(profile)
+elif page == "Education":
+    page_education(profile)
 else:
     page_account(identity, profile)
+
+# Count the visit last, once the page knows which stock is shown.
+visit_path = PAGE_PATHS.get(page, "/")
+if page == "Stocks" and st.session_state.get("selected_symbol"):
+    visit_path = f"/stocks/{st.session_state['selected_symbol']}"
+elif page == "Education":
+    visit_path = current_lesson_path()
+count_visit(visit_path, page)

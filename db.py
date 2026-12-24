@@ -20,6 +20,8 @@ LIST_NAME_PATTERN = re.compile(r"^[A-Za-z0-9 _.&'()!\-]{1,40}$")
 MAX_WATCHLISTS = 20
 MAX_LIST_NAME = 40
 UNIQUE_VIOLATION = "23505"
+LESSON_ID_PATTERN = re.compile(r"^[a-z0-9-]{2,60}$")
+MAX_HISTORY_ROWS = 2000
 
 
 class AccountError(Exception):
@@ -197,6 +199,25 @@ class AccountStore:
         if len(self.list_watchlists(profile_id)) <= 1:
             raise AccountError("You need at least one watchlist.")
         self.client.table("watchlists").delete().eq("id", watchlist_id).eq("profile_id", profile_id).execute()
+
+    # Education: one row per finished quiz
+    def record_lesson_attempt(self, profile_id: str, lesson_id: str, score: int, total: int) -> None:
+        if not LESSON_ID_PATTERN.match(lesson_id or ""):
+            raise AccountError("Unknown lesson.")
+        total = int(total)
+        score = int(score)
+        if not (1 <= total <= 60 and 0 <= score <= total):
+            raise AccountError("Invalid quiz score.")
+        self.client.table("lesson_attempts").insert(
+            {"profile_id": profile_id, "lesson_id": lesson_id, "score": score, "total": total}
+        ).execute()
+
+    def lesson_history(self, profile_id: str) -> list[dict]:
+        rows = (
+            self.client.table("lesson_attempts").select("lesson_id, score, total, created_at")
+            .eq("profile_id", profile_id).order("created_at", desc=True).limit(MAX_HISTORY_ROWS).execute().data
+        )
+        return [r for r in rows if LESSON_ID_PATTERN.match(str(r.get("lesson_id") or ""))]
 
     # Alerts
     def alert_targets(self) -> list[dict]:

@@ -71,3 +71,19 @@ revoke execute on function public.enforce_watchlist_limit() from public, anon, a
 drop trigger if exists watchlist_limit on public.watchlists;
 create trigger watchlist_limit before insert on public.watchlists
   for each row execute function public.enforce_watchlist_limit();
+
+-- ---------- Education: lesson history ----------
+-- One row each time someone finishes a lesson quiz.
+create table if not exists public.lesson_attempts (
+  id bigint generated always as identity primary key,
+  profile_id uuid not null references public.profiles(id) on delete cascade,
+  lesson_id text not null check (lesson_id ~ '^[a-z0-9-]{2,60}$'),
+  score int not null,
+  total int not null,
+  created_at timestamptz not null default now(),
+  constraint score_valid check (total between 1 and 60 and score between 0 and total)
+);
+create index if not exists lesson_attempts_profile_idx on public.lesson_attempts (profile_id, created_at desc);
+alter table public.lesson_attempts enable row level security;
+revoke all on public.lesson_attempts from anon, authenticated;
+grant all on table public.lesson_attempts to service_role;

@@ -986,8 +986,6 @@ with st.container(key="topbar"):
     with st.container(key="topbar_status"):
         if profile:
             st.caption(f"Logged in as **{safe_markdown(profile['username'])}**")
-        elif accounts_enabled():
-            st.caption("Guest · log in on the Account page")
 
 PAGE_PATHS = {
     "Stocks": "/stocks", "Upcoming catalysts": "/upcoming", "Prediction model": "/model",

@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "trained_at": "2026-12-24 15:47 UTC",
+  "sectors": [
+    "Communication Services",
+    "Consumer Discretionary",
+    "Consumer Staples",
+    "Energy",
+    "Financials",
+    "Health Care",
+    "Industrials",
+    "Information Technology",
+    "Materials",
+    "Real Estate",
+    "Utilities"
+  ],
+  "features": [
+    "prior_beat_rate",
+    "prior_avg_surprise",
+    "last_surprise",
+    "prior_avg_abs_move",
+    "prior_up_rate",
+    "n_prior",
+    "runup_20d_pct",
+    "momentum_60d_pct",
+    "market_20d_pct",
+    "pre_vol_pct",
+    "is_after_close",
+    "sector_Communication Services",
+    "sector_Consumer Discretionary",
+    "sector_Consumer Staples",
+    "sector_Energy",
+    "sector_Financials",
+    "sector_Health Care",
+    "sector_Industrials",
+    "sector_Information Technology",
+    "sector_Materials",
+    "sector_Real Estate",
+    "sector_Utilities"
+  ],
+  "metrics": {
+    "beat": {
+      "test_reports": 7844,
+      "actual_rate": 78.91381947985721,
+      "model_accuracy": 78.63335033146353,
+      "always_guess_majority_accuracy": 78.91381947985721,
+      "model_brier": 0.156928898292287,
+      "baseline_brier": 0.17017938899382634,
+      "model_auc": 0.6805360481175511,
+      "baseline_auc": 0.6638958182347392
+    },
+    "up": {
+      "test_reports": 7859,
+      "actual_rate": 51.635068074818676,
+      "model_accuracy": 51.3424099758239,
+      "always_guess_majority_accuracy": 51.635068074818676,
+      "model_brier": 0.2559746263650072,
+      "baseline_brier": 0.2797900734285316,
+      "model_auc": 0.5012687641925571,
+      "baseline_auc": 0.5009759824299823
+    },
+    "move": {
+      "test_reports": 7859,
+      "average_actual_move": 5.344332826872021,
+      "model_mae": 3.2962627979093506,
+      "baseline_mae": 3.404790604879038
+    }
+  },
+  "importance": {
+    "beat": [
+      {
+        "feature": "Past beat rate",
+        "importance": 0.09228856270499075
+      },
+      {
+        "feature": "Last EPS surprise",
+        "importance": 0.01821726543377473
+      },
+      {
+        "feature": "Sector: Information Technology",
+        "importance": 0.009184119176500572
+      },
+      {
+        "feature": "S&P 500 trend over the last 20 days",
+        "importance": 0.005020960592913126
+      },
+      {
+        "feature": "Average past EPS surprise",
+        "importance": 0.004964085694248688
+      },
+      {
+        "feature": "Sector: Utilities",
+        "importance": 0.0037500512782444153
+      },
+      {
+        "feature": "Stock trend over the last 60 days",
+        "importance": 0.0032772756308199202
+      },
+      {
+        "feature": "Sector: Health Care",
+        "importance": 0.0026520717387523486
+      },
+      {
+        "feature": "Sector: Real Estate",
+        "importance": 0.002445591340715936
+      },
+      {
+        "feature": "Stock run-up in the last 20 days",
+        "importance": 0.0015578819057143311
+      }
+    ],
+    "up": [
+      {
+        "feature": "Stock trend over the last 60 days",
+        "importance": 0.00272778466510788
+      },
+      {
+        "feature": "Number of past reports",
+        "importance": 0.002579338606257686
+      },
+      {
+        "feature": "Stock run-up in the last 20 days",
+        "importance": 0.0019124367287330468
+      },
+      {
+        "feature": "S&P 500 trend over the last 20 days",
+        "importance": 0.0019120801521842813
+      },
+      {
+        "feature": "Average past earnings move",
+        "importance": 0.0015274766867011125
+      },
+      {
+        "feature": "Sector: Consumer Staples",
+        "importance": 0.00046054778715727275
+      },
+      {
+        "feature": "Sector: Communication Services",
+        "importance": 0.0003004708496078479
+      },
+      {
+        "feature": "Sector: Industrials",
+        "importance": 0.0002801589527489545
+      },
+      {
+        "feature": "Past beat rate",
+        "importance": 4.219273053225336e-05
+      },
+      {
+        "feature": "Sector: Real Estate",
+        "importance": 1.2707091555519412e-05
+      }
+    ],
+    "move": [
+      {
+        "feature": "Average past earnings move",
+        "importance": 0.20396613192215166
+      },
+      {
+        "feature": "Recent volatility",
+        "importance": 0.012487081748355422
+      },
+      {
+        "feature": "Sector: Utilities",
+        "importance": 0.012462337040046645
+      },
+      {
+        "feature": "Sector: Financials",
+        "importance": 0.0069930414046320164
+      },
+      {
+        "feature": "Sector: Information Technology",
+        "importance": 0.0059049647169795
+      },
+      {
+        "feature": "Sector: Real Estate",
+        "importance": 0.0040612357435515275
+      },
+      {
+        "feature": "Sector: Energy",
+        "importance": 0.002569369297335733
+      },
+      {
+        "feature": "Sector: Communication Services",
+        "importance": 0.0013360895300857044
+      },
+      {
+        "feature": "Average past EPS surprise",
+        "importance": 0.001320820471006634
+      },
+      {
+        "feature": "Stock run-up in the last 20 days",
+        "importance": 0.0011569569323170547
+      }
+    ]
+  },
+  "n_reports": 27309,
+  "n_stocks": 499,
+  "first_date": "2005-07-28",
+  "last_date": "2026-12-22",
+  "test_start": "2023-01-01",
+  "conditional": {
+    "Beat": {
+      "reports": 20060,
+      "up_pct": 58.18045862412762,
+      "avg_move_pct": 1.1621944481502304
+    },
+    "Miss": {
+      "reports": 5166,
+      "up_pct": 35.86914440572977,
+      "avg_move_pct": -1.962258590126627
+    }
+  }
+}

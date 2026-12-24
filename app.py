@@ -832,9 +832,17 @@ def page_economy() -> None:
 
 
 def _edit_form(profile: dict | None, watchlist: dict) -> None:
+    companies = cached_sp500()
+    labels = {row.symbol: f"{row.symbol} · {row.name}" for row in companies.itertuples(index=False)}
+    current = list(watchlist["tickers"])
+    # Every S&P 500 company, plus anything already on the list that isn't in the index anymore.
+    options = companies["symbol"].tolist() + [t for t in current if t not in labels]
     with st.form(f"edit_{watchlist['id']}"):
-        tickers_text = st.text_area(
-            f"Stocks (comma separated, up to {MAX_TICKERS})", value=", ".join(watchlist["tickers"]), max_chars=1000
+        picked = st.multiselect(
+            f"Stocks (up to {MAX_TICKERS})", options=options, default=current,
+            format_func=lambda s: labels.get(s, s), max_selections=MAX_TICKERS,
+            placeholder="Type a company name or ticker, e.g. Apple or AAPL",
+            key=f"tickers_{watchlist['id']}",
         )
         alert_days = st.multiselect(
             "Send an alert this many days before earnings",
@@ -845,9 +853,7 @@ def _edit_form(profile: dict | None, watchlist: dict) -> None:
         submitted = st.form_submit_button("Save", type="primary")
     if not submitted:
         return
-    entries = [t.strip().upper() for t in tickers_text.replace("\n", ",").split(",") if t.strip()]
-    tickers = clean_tickers(entries)
-    skipped = sorted({t for t in entries if t not in tickers})
+    tickers = clean_tickers(picked)
     if not alert_days:
         st.error("Pick at least one alert time.")
         return
@@ -859,9 +865,7 @@ def _edit_form(profile: dict | None, watchlist: dict) -> None:
     except Exception:
         st.error("Could not save right now. Please try again.")
         return
-    st.success(f"Saved {len(tickers)} stocks.")
-    if skipped:
-        st.warning("Skipped (not valid ticker symbols or over the limit): " + ", ".join(skipped))
+    st.success(f"Saved {len(tickers)} stock{'s' if len(tickers) != 1 else ''}.")
 
 
 def page_watchlists(profile: dict | None) -> None:

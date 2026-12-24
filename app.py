@@ -78,13 +78,22 @@ h3 { display: inline-block; padding-bottom: 4px; border-bottom: 3px solid transp
 
 /* Pill-style buttons for the menu and the chart ranges */
 .st-key-nav [role="radiogroup"], .st-key-chart_view [role="radiogroup"] { gap: 8px; flex-wrap: wrap; }
-.st-key-nav [role="radiogroup"] { gap: 6px; }
 .st-key-nav [data-testid="stRadioOption"], .st-key-chart_view [data-testid="stRadioOption"],
 .st-key-nav label[data-baseweb="radio"], .st-key-chart_view label[data-baseweb="radio"] {
   margin: 0; padding: 6px 16px; border-radius: 999px; border: 2px solid #CED7D8; background: #FFFFFF;
   cursor: pointer; transition: all .15s ease;
 }
-.st-key-nav [data-testid="stRadioOption"], .st-key-nav label[data-baseweb="radio"] { padding: 6px 12px; }
+/* Bigger top menu buttons */
+.st-key-nav [role="radiogroup"] { gap: 8px; justify-content: center; }
+.st-key-nav [data-testid="stRadioOption"], .st-key-nav label[data-baseweb="radio"] { padding: 9px 15px; }
+.st-key-nav p { font-size: 1.06rem !important; font-weight: 600; }
+.st-key-topbar_status { text-align: right; margin-top: -6px; }
+.st-key-topbar_status p { margin: 0; }
+@media (max-width: 640px) {
+  .st-key-nav [role="radiogroup"] { gap: 6px; }
+  .st-key-nav [data-testid="stRadioOption"], .st-key-nav label[data-baseweb="radio"] { padding: 7px 13px; }
+  .st-key-nav p { font-size: 0.98rem !important; }
+}
 /* hide the little radio circles */
 .st-key-nav [data-testid="stRadioOption"] > div > div:first-child,
 .st-key-chart_view [data-testid="stRadioOption"] > div > div:first-child,
@@ -973,10 +982,8 @@ if identity and profile is None and "profile_lookup_failed" not in st.session_st
 st.markdown(APP_CSS, unsafe_allow_html=True)
 
 with st.container(key="topbar"):
-    menu, status = st.columns([6, 1.2], vertical_alignment="center")
-    with menu:
-        page = st.radio("Go to", PAGES, horizontal=True, label_visibility="collapsed", key="nav")
-    with status:
+    page = st.radio("Go to", PAGES, horizontal=True, label_visibility="collapsed", key="nav")
+    with st.container(key="topbar_status"):
         if profile:
             st.caption(f"Logged in as **{safe_markdown(profile['username'])}**")
         elif accounts_enabled():

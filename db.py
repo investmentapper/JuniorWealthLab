@@ -219,6 +219,43 @@ class AccountStore:
         )
         return [r for r in rows if LESSON_ID_PATTERN.match(str(r.get("lesson_id") or ""))]
 
+    # Certificates: one per account, created after passing the final exam
+    def get_certificate(self, profile_id: str) -> dict | None:
+        rows = self.client.table("certificates").select("*").eq("profile_id", profile_id).execute().data
+        return rows[0] if rows else None
+
+    def save_certificate(self, profile_id: str, full_name: str, score: int, total: int) -> dict:
+        """Create the certificate, or update the name (and a better score) on an existing one."""
+        from certificate import clean_name, new_certificate_id
+        try:
+            full_name = clean_name(full_name)
+        except ValueError as error:
+            raise AccountError(str(error)) from error
+        score, total = int(score), int(total)
+        if not (1 <= total <= 60 and 0 <= score <= total and score * 100 >= total * 85):
+            raise AccountError("A passing final exam score is needed for a certificate.")
+        existing = self.get_certificate(profile_id)
+        if existing:
+            changes = {"full_name": full_name}
+            if score / total > int(existing["score"]) / max(int(existing["total"]), 1):
+                changes.update(score=score, total=total)
+            rows = self.client.table("certificates").update(changes).eq("profile_id", profile_id).execute().data
+            return rows[0] if rows else {**existing, **changes}
+        for _ in range(3):   # retry on the (very unlikely) chance of a duplicate ID
+            try:
+                rows = self.client.table("certificates").insert({
+                    "profile_id": profile_id, "cert_id": new_certificate_id(),
+                    "full_name": full_name, "score": score, "total": total,
+                }).execute().data
+                return rows[0]
+            except Exception as error:
+                if not _is_unique_violation(error):
+                    raise
+                existing = self.get_certificate(profile_id)
+                if existing:
+                    return existing
+        raise AccountError("Couldn't create the certificate. Please try again.")
+
     # Alerts
     def alert_targets(self) -> list[dict]:
         """Every watchlist whose owner has connected a Discord webhook."""

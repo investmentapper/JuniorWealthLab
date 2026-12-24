@@ -17,6 +17,7 @@ import streamlit as st
 
 import importlib
 
+from db import AccountError
 from edu_exam import EXAM_QUESTIONS
 from lesson_types import make_question
 
@@ -418,9 +419,11 @@ def build_exam(rng: random.Random | None = None) -> list[dict]:
 def exam_status(history: list[dict]) -> dict:
     attempts = [r for r in history if r.get("lesson_id") == EXAM_ID]
     passed = [r for r in attempts if int(r.get("score") or 0) / max(int(r.get("total") or 1), 1) >= EXAM_PASS]
-    best = max(attempts, key=lambda r: int(r["score"]) / max(int(r["total"]), 1), default=None)
+    ratio = lambda r: int(r["score"]) / max(int(r["total"]), 1)
+    best = max(attempts, key=ratio, default=None)
     first_pass = min(passed, key=lambda r: str(r.get("created_at") or ""), default=None)
-    return {"attempts": len(attempts), "best": best, "passed": first_pass}
+    best_pass = max(passed, key=ratio, default=None)
+    return {"attempts": len(attempts), "best": best, "passed": first_pass, "best_pass": best_pass}
 
 
 def open_exam() -> None:
@@ -440,19 +443,101 @@ def _when(value) -> str:
         return ""
 
 
-def certificate_card(profile, record) -> None:
-    name = profile["username"] if profile else "You"
-    pct = int(record["score"]) / max(int(record["total"]), 1)
-    st.markdown(
-        f'''<div style="border:4px solid {TEAL}; outline:3px solid {CORAL}; outline-offset:4px; border-radius:14px;
-        padding:22px; text-align:center; background:linear-gradient(135deg,#FFFFFF 0%,#E3F6F3 100%); margin:10px 0 16px;">
-        <div style="font-size:2.4rem;">🏅</div>
-        <div style="font-size:1.4rem; font-weight:800; color:{TEAL};">Certificate earned</div>
-        <div style="margin-top:6px;">{h(name)} passed the Investing Foundations Final Exam</div>
-        <div style="font-weight:700; color:{CORAL}; margin-top:4px;">Score: {pct:.0%} · {h(_when(record.get("created_at")))}</div>
-        <div style="font-size:.85rem; color:#4a5a5e; margin-top:8px;">Your official certificate is coming soon.</div>
-        </div>''', unsafe_allow_html=True)
+@st.cache_data(show_spinner=False, max_entries=64)
+def _certificate_files(name: str, pct: int, issued_iso: str, cert_id: str | None):
+    import certificate
+    img = certificate.render_certificate(name, pct, dt.date.fromisoformat(issued_iso), cert_id)
+    return certificate.preview(img), certificate.to_png(img), certificate.to_pdf(img)
 
+
+def _issued_date(value) -> dt.date:
+    try:
+        return dt.datetime.fromisoformat(str(value).replace("Z", "+00:00")).date()
+    except ValueError:
+        return dt.date.today()
+
+
+def certificate_section(profile, history, where: str) -> None:
+    """Certificate badge, name form, preview and downloads for someone who passed the final exam."""
+    import certificate
+    ss = _state()
+    exam = exam_status(history)
+    best, first = exam["best_pass"], exam["passed"]
+    if not best:
+        return
+    store = _store(profile)
+    cert = None
+    if store is not None:
+        key = f"edu_cert_{profile['id']}"
+        if key not in ss:
+            try:
+                ss[key] = store.get_certificate(profile["id"])
+            except Exception:
+                ss[key] = None
+                st.caption("Couldn't load your saved certificate right now.")
+        cert = ss[key]
+    name = cert["full_name"] if cert else ss.get("edu_cert_name")
+    st.markdown(f"#### 🏅 Certificate earned: {certificate.ORG}")
+
+    def name_form(label, button, initial=""):
+        with st.form(f"cert_name_{where}"):
+            typed = st.text_input(label, value=initial, max_chars=certificate.MAX_NAME,
+                                  placeholder="e.g. Jordan Lee")
+            go = st.form_submit_button(button, type="primary")
+        if not go:
+            return
+        try:
+            clean = certificate.clean_name(typed)
+        except ValueError as error:
+            st.error(str(error))
+            return
+        if store is None:
+            ss["edu_cert_name"] = clean
+            st.rerun()
+        from auth import blocked, record
+        wait = blocked("account_change", profile["id"])
+        if wait:
+            st.error(wait)
+            return
+        record("account_change", profile["id"])
+        try:
+            ss[f"edu_cert_{profile['id']}"] = store.save_certificate(profile["id"], clean, best["score"], best["total"])
+            st.rerun()
+        except Exception as error:
+            st.error(str(error) if isinstance(error, AccountError)
+                     else "Couldn't save your certificate right now. Please try again in a minute.")
+
+    if not name:
+        st.markdown("Type your **full name** exactly as you want it printed on your certificate.")
+        name_form("Your full name", "Create my certificate")
+        if store is None:
+            st.caption("Tip: log in before taking the exam to get a certificate ID saved to your account.")
+        return
+
+    if cert:
+        pct = round(int(cert["score"]) / max(int(cert["total"]), 1) * 100)
+        issued = _issued_date(cert.get("issued_at"))
+        cert_id = cert["cert_id"]
+    else:
+        pct = round(int(best["score"]) / max(int(best["total"]), 1) * 100)
+        issued = _issued_date(first.get("created_at"))
+        cert_id = None
+    try:
+        small, png, pdf = _certificate_files(name, pct, issued.isoformat(), cert_id)
+    except Exception:
+        st.error("Couldn't draw the certificate right now. Please try again.")
+        return
+    st.image(small, width="stretch")
+    c1, c2 = st.columns(2)
+    slug = "-".join(name.lower().split())
+    c1.download_button("⬇️ Download PDF", pdf, file_name=f"junior-wealth-lab-certificate-{slug}.pdf",
+                       mime="application/pdf", key=f"cert_pdf_{where}", type="primary", width="stretch")
+    c2.download_button("⬇️ Download image (PNG)", png, file_name=f"junior-wealth-lab-certificate-{slug}.png",
+                       mime="image/png", key=f"cert_png_{where}", width="stretch")
+    if cert_id:
+        st.caption(f"Certificate ID: {cert_id}")
+    with st.expander("Fix the name on your certificate"):
+        name_form("Your full name", "Update name", initial=name)
 
 def view_exam(profile, history) -> None:
     ss = _state()
@@ -495,11 +580,7 @@ def view_exam(profile, history) -> None:
         if score / total >= EXAM_PASS:
             st.success(f"You passed with **{score} / {total}** ({score / total:.0%})! 🎉")
             st.balloons()
-            record = exam_status(load_history(profile))["passed"] or {"score": score, "total": total,
-                                                                      "created_at": dt.datetime.now(dt.timezone.utc).isoformat()}
-            certificate_card(profile, record)
-            if not profile:
-                st.caption("Log in on the Account page before taking the exam so your certificate is saved to your account.")
+            certificate_section(profile, load_history(profile), "result")
         else:
             need = int(-(-EXAM_PASS * total // 1))
             st.warning(f"You scored **{score} / {total}** ({score / total:.0%}). You need {need} to pass. "
@@ -572,7 +653,7 @@ def view_home(profile, history) -> None:
         with st.container(key="card_final_exam"):
             st.markdown("#### 🎓 Final Exam")
             if exam["passed"]:
-                certificate_card(profile, exam["passed"])
+                certificate_section(profile, history, "home")
             st.caption(f"{EXAM_HARD + EXAM_PER_UNIT * len(UNITS)} hard questions from every unit. "
                        f"Score {EXAM_PASS:.0%} or higher to earn your certificate.")
             if done < len(LESSONS):

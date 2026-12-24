@@ -87,3 +87,18 @@ create index if not exists lesson_attempts_profile_idx on public.lesson_attempts
 alter table public.lesson_attempts enable row level security;
 revoke all on public.lesson_attempts from anon, authenticated;
 grant all on table public.lesson_attempts to service_role;
+
+-- ---------- Education: certificates ----------
+-- One certificate per account, created after passing the final exam (85%+).
+create table if not exists public.certificates (
+  profile_id uuid primary key references public.profiles(id) on delete cascade,
+  cert_id text not null unique check (cert_id ~ '^JWL-[A-Z2-9]{4}-[A-Z2-9]{4}$'),
+  full_name text not null check (char_length(full_name) between 2 and 60),
+  score int not null,
+  total int not null,
+  issued_at timestamptz not null default now(),
+  constraint certificate_score_valid check (total between 1 and 60 and score between 0 and total and score * 100 >= total * 85)
+);
+alter table public.certificates enable row level security;
+revoke all on public.certificates from anon, authenticated;
+grant all on table public.certificates to service_role;

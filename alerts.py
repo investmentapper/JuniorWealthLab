@@ -76,7 +76,8 @@ def build_message(ticker: str, next_ts, days_until: int, forecast: dict | None,
 def send_discord(webhook_url: str, text: str) -> None:
     response = requests.post(
         webhook_url, timeout=15, allow_redirects=False,
-        json={"content": text[:DISCORD_LIMIT], "allowed_mentions": {"parse": []}},  # never ping @everyone
+        json={"content": text[:DISCORD_LIMIT], "username": "Junior Wealth Lab",
+              "allowed_mentions": {"parse": []}},  # never ping @everyone
     )
     response.raise_for_status()
 

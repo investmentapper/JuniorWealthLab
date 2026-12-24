@@ -1,3 +1,7 @@
+# Junior Wealth Lab
+
+A free learning platform for investing: track stock catalysts and earnings, explore the data, and learn from 60 beginner lessons.
+
 # Setup
 
 ## Run on your computer

@@ -38,7 +38,7 @@ from storage import (
     ALERT_DAY_OPTIONS, MAX_TICKERS, clean_alert_days, clean_tickers, load_settings, save_settings,
 )
 
-st.set_page_config(page_title="Dashboard", layout="wide")
+st.set_page_config(page_title="Junior Wealth Lab", page_icon="🐂", layout="wide")
 
 DISCLAIMER = "Historical data and statistics only. Not investment advice."
 # Theme colors (teal, coral, mint, grey)
